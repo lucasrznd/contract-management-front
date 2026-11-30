@@ -2,6 +2,7 @@ import { AutoComplete } from 'primereact/autocomplete';
 import UserAvatar from '@/shared/components/ui/UserAvatar';
 import { useSellerSearch } from '../service/seller.service';
 import { useSuggestions } from '@/shared/hooks/useSuggestions';
+import { useAutoCompleteValue } from '@/shared/hooks/useAutoCompleteValue';
 import type { Seller } from '../types/seller.types';
 
 interface SellerPickerProps {
@@ -16,12 +17,13 @@ interface SellerPickerProps {
 /** Type-ahead over the registered sellers, with photo, searched by the API. The button lists the first ones. */
 export default function SellerPicker({ value, onChange, ...props }: SellerPickerProps) {
     const suggestions = useSuggestions(useSellerSearch());
+    const binding = useAutoCompleteValue(value, onChange);
 
     return (
         <AutoComplete
             {...props}
             {...suggestions}
-            value={value}
+            {...binding}
             field="name"
             dropdown
             dropdownAriaLabel="Listar vendedores"
@@ -32,7 +34,6 @@ export default function SellerPicker({ value, onChange, ...props }: SellerPicker
                     {seller.name}
                 </div>
             )}
-            onChange={(e) => onChange(typeof e.value === 'object' && e.value ? e.value : null)}
             placeholder="Busque pelo nome"
             emptyMessage="Nenhum vendedor encontrado"
             showEmptyMessage
