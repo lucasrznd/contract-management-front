@@ -144,6 +144,19 @@ input.p-inputtext {
     height: var(--control-height);
 }
 
+/*
+ * Typed text shows in uppercase, matching the lists. Display only: the value sent to the API keeps
+ * what was typed. E-mail, placeholders and Dropdown's selected label (also .p-inputtext) are left as is.
+ */
+.p-inputtext:not(.p-dropdown-label) {
+    text-transform: uppercase;
+}
+
+.p-inputtext[type='email'],
+.p-inputtext::placeholder {
+    text-transform: none;
+}
+
 .p-inputtext:enabled:hover {
     border-color: var(--color-gray-400);
 }
