@@ -2,6 +2,7 @@ import { AutoComplete } from 'primereact/autocomplete';
 import UserAvatar from '@/shared/components/ui/UserAvatar';
 import { useCompanySearch } from '../service/company.service';
 import { useSuggestions } from '@/shared/hooks/useSuggestions';
+import { useAutoCompleteValue } from '@/shared/hooks/useAutoCompleteValue';
 import type { Company } from '../types/company.types';
 
 interface CompanyPickerProps {
@@ -16,12 +17,13 @@ interface CompanyPickerProps {
 /** Type-ahead over the registered companies, with logo, searched by the API. */
 export default function CompanyPicker({ value, onChange, ...props }: CompanyPickerProps) {
     const suggestions = useSuggestions(useCompanySearch());
+    const binding = useAutoCompleteValue(value, onChange);
 
     return (
         <AutoComplete
             {...props}
             {...suggestions}
-            value={value}
+            {...binding}
             field="tradeName"
             forceSelection
             itemTemplate={(company: Company) => (
@@ -36,7 +38,6 @@ export default function CompanyPicker({ value, onChange, ...props }: CompanyPick
                     {company.tradeName}
                 </div>
             )}
-            onChange={(e) => onChange(typeof e.value === 'object' && e.value ? e.value : null)}
             placeholder="Busque pelo nome, CNPJ ou cidade"
             emptyMessage="Nenhuma empresa encontrada"
             showEmptyMessage
