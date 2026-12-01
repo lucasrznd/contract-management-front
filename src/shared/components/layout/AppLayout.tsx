@@ -10,14 +10,21 @@ import { ThemeProvider } from '@/shared/theme/ThemeProvider';
 import styles from './AppLayout.module.css';
 
 export default function AppLayout() {
-    const { pathname, key } = useLocation();
+    const { pathname, search, key } = useLocation();
     const mainRef = useRef<HTMLElement>(null);
-    const lastKey = useRef(key);
+    const last = useRef({ key, pathname, search });
+    /** First path segment: `/empresas/42` is still the companies page, with a record's dialog open. */
+    const section = pathname.split('/')[1];
 
-    // Without full page reloads, reset scroll and focus like a fresh page load would.
+    // Without full page reloads, reset scroll and focus like a fresh page load would. Opening or closing a record's
+    // dialog (`/empresas` ↔ `/empresas/42`, same query) keeps the list where it was.
     useEffect(() => {
-        if (lastKey.current === key) return;
-        lastKey.current = key;
+        const previous = last.current;
+        if (previous.key === key) return;
+        last.current = { key, pathname, search };
+        const dialogToggled =
+            previous.pathname !== pathname && previous.pathname.split('/')[1] === section && previous.search === search;
+        if (dialogToggled) return;
         window.scrollTo(0, 0);
         mainRef.current?.focus({ preventScroll: true });
     }, [key]);
@@ -31,8 +38,9 @@ export default function AppLayout() {
 
                         <div className={styles.content}>
                             <main ref={mainRef} tabIndex={-1} className={styles.main}>
-                                {/* Keyed by path so navigating away from a failed page clears the error. */}
-                                <RouteErrorBoundary key={pathname}>
+                                {/* Keyed by section so navigating away from a failed page clears the error, while a
+                                    record's dialog (`/empresas/42`) doesn't remount the list beneath it. */}
+                                <RouteErrorBoundary key={section}>
                                     <Suspense
                                         fallback={
                                             <div className={styles.fallback}>

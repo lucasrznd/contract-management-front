@@ -3,14 +3,16 @@ import SellerDatatable from '@/features/seller/components/SellerDatatable';
 import SellerFormDialog from '@/features/seller/components/SellerFormDialog';
 import DeleteDialog from '@/shared/components/dialog/DeleteDialog';
 import { useToast } from '@/shared/components/ui/toast/ToastProvider';
-import { useSellerDelete } from '@/features/seller/service/seller.service';
+import { useSellerDelete, useSellerFindById } from '@/features/seller/service/seller.service';
 import { useDialogState } from '@/shared/hooks/useDialogState';
+import { useRouteDialog } from '@/shared/hooks/useRouteDialog';
+import LoadingModal from '@/shared/components/ui/LoadingModal';
 import type { Seller } from '@/features/seller/types/seller.types';
 
 export default function SellerPage() {
     const toast = useToast();
     const deleteSeller = useSellerDelete();
-    const form = useDialogState<Seller>();
+    const form = useRouteDialog<Seller>({ basePath: '/vendedores', useFindById: useSellerFindById });
     const deletion = useDialogState<Seller>();
 
     const confirmDelete = () => {
@@ -36,6 +38,7 @@ export default function SellerPage() {
 
             {/* Remounted on every open so the form starts from the chosen seller's data. */}
             <SellerFormDialog key={form.key} visible={form.visible} seller={form.item} onHide={form.close} />
+            <LoadingModal visible={form.loading} onHide={form.close} />
 
             <DeleteDialog
                 deleteObjectDialog={deletion.visible}

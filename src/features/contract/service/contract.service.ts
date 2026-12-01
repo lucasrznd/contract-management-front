@@ -1,12 +1,13 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { api, REFETCH_INTERVAL } from '@/shared/api/api';
-import { useApiMutation, useApiQuery } from '@/shared/api/api.service';
+import { retryUnlessNotFound, useApiMutation, useApiQuery } from '@/shared/api/api.service';
 import { toPageParams } from '@/shared/api/pagination';
 import type { Page, PageRequest } from '@/shared/types/api.types';
 import type { Contract, ContractFilter, ContractFormValues, DigitalDocument } from '../types/contract.types';
 
 const contractKeys = {
     list: (request: PageRequest) => ['contracts', 'list', request] as const,
+    detail: (id: number | null) => ['contracts', 'detail', id] as const,
     filter: (filter: ContractFilter | null) => ['contracts', 'filter', filter?.kind, filter?.params] as const,
     digitalDoc: (token: string | null | undefined) => ['contracts', 'digital-doc', token] as const,
     count: ['contractsQuantity'] as const,
@@ -17,6 +18,11 @@ const contractKeys = {
 
 /** The response flattens company and seller; the API sorts by the entity paths. */
 const sortFields = { companyTradeName: 'clientCompany.tradeName', sellerName: 'seller.name' };
+
+const findById = async (id: number) => {
+    const response = await api.get<Contract>(`/contracts/${id}`);
+    return response.data;
+};
 
 const findAll = async (request: PageRequest) => {
     const response = await api.get<Page<Contract>>('/contracts', { params: toPageParams(request, sortFields) });
@@ -76,6 +82,18 @@ const downloadPdf = async ({ id }: { id: number }) => {
     fileLink.click();
     fileLink.remove();
 };
+
+/** One contract by id, for opening its edit dialog from a link. Off while `id` is null. */
+export function useContractFindById(id: number | null, { enabled = true } = {}) {
+    return useApiQuery({
+        queryKey: contractKeys.detail(id),
+        queryFn: () => findById(id!),
+        enabled: enabled && id !== null,
+        retry: retryUnlessNotFound,
+        notFoundMessage: 'Contrato não encontrado.',
+        errorMessage: 'Não foi possível carregar o contrato.',
+    });
+}
 
 /** A page of contracts; the previous page stays on screen while the next one loads. */
 export function useContractFindAll(request: PageRequest = {}, { enabled = true } = {}) {

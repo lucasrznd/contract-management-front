@@ -73,3 +73,25 @@ test('unknown paths redirect to the home page', async () => {
 
     await vi.waitFor(() => expect(location.pathname).toBe('/'));
 });
+
+test.each([
+    ['/empresas/abc?page=2', '/empresas'],
+    ['/contratos/0', '/contratos'],
+    ['/vendedores/-1', '/vendedores'],
+])('a record link with an invalid id (%s) goes back to the list', async (path, list) => {
+    vi.spyOn(api, 'get').mockRejectedValue(new Error('Network Error'));
+    const location = renderRoute(path);
+
+    await vi.waitFor(() => expect(location.pathname).toBe(list));
+});
+
+test.each([
+    ['/empresas/3', '/companies/3'],
+    ['/contratos/3', '/contracts/3'],
+    ['/vendedores/3', '/sellers/3'],
+])('a record link (%s) fetches the record by id', async (path, endpoint) => {
+    const get = vi.spyOn(api, 'get').mockRejectedValue(new Error('Network Error'));
+    renderRoute(path);
+
+    await vi.waitFor(() => expect(get).toHaveBeenCalledWith(endpoint));
+});

@@ -3,14 +3,16 @@ import CompanyDatatable from '@/features/company/components/CompanyDatatable';
 import CompanyFormDialog from '@/features/company/components/CompanyFormDialog';
 import DeleteDialog from '@/shared/components/dialog/DeleteDialog';
 import { useToast } from '@/shared/components/ui/toast/ToastProvider';
-import { useCompanyDelete } from '@/features/company/service/company.service';
+import { useCompanyDelete, useCompanyFindById } from '@/features/company/service/company.service';
 import { useDialogState } from '@/shared/hooks/useDialogState';
+import { useRouteDialog } from '@/shared/hooks/useRouteDialog';
+import LoadingModal from '@/shared/components/ui/LoadingModal';
 import type { Company } from '@/features/company/types/company.types';
 
 export default function CompanyPage() {
     const toast = useToast();
     const deleteCompany = useCompanyDelete();
-    const form = useDialogState<Company>();
+    const form = useRouteDialog<Company>({ basePath: '/empresas', useFindById: useCompanyFindById });
     const deletion = useDialogState<Company>();
 
     const confirmDelete = () => {
@@ -36,6 +38,7 @@ export default function CompanyPage() {
 
             {/* Remounted on every open so the form starts from the chosen company's data. */}
             <CompanyFormDialog key={form.key} visible={form.visible} company={form.item} onHide={form.close} />
+            <LoadingModal visible={form.loading} onHide={form.close} />
 
             <DeleteDialog
                 deleteObjectDialog={deletion.visible}
