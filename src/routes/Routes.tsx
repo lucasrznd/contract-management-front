@@ -13,9 +13,9 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
             { index: true, element: <HomePage /> },
-            { path: 'empresas', element: <CompanyPage /> },
-            { path: 'contratos', element: <ContractPage /> },
-            { path: 'vendedores', element: <SellerPage /> },
+            { path: 'empresas/:id?', element: <CompanyPage /> },
+            { path: 'contratos/:id?', element: <ContractPage /> },
+            { path: 'vendedores/:id?', element: <SellerPage /> },
             { path: '*', element: <Navigate to="/" replace /> },
         ],
     },

@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { api, REFETCH_INTERVAL } from '@/shared/api/api';
-import { useApiFetch, useApiMutation, useApiQuery } from '@/shared/api/api.service';
+import { retryUnlessNotFound, useApiFetch, useApiMutation, useApiQuery } from '@/shared/api/api.service';
 import { isPage, maskedNumberAsDigits, toPageParams } from '@/shared/api/pagination';
 import { toFormData } from '@/shared/api/formData';
 import type { Page, PageRequest } from '@/shared/types/api.types';
@@ -8,8 +8,14 @@ import type { Company, CompanyFormValues } from '../types/company.types';
 
 const companyKeys = {
     list: (request: PageRequest) => ['companies', 'list', request] as const,
+    detail: (id: number | null) => ['companies', 'detail', id] as const,
     search: (text: string) => ['companies', 'search', text] as const,
     count: ['companiesQuantity'] as const,
+};
+
+const findById = async (id: number) => {
+    const response = await api.get<Company>(`/companies/${id}`);
+    return response.data;
 };
 
 const findAll = async (request: PageRequest) => {
@@ -32,6 +38,18 @@ const create = async ({ data }: { data: CompanyFormValues }) => {
 const update = ({ id, data }: { id: number; data: CompanyFormValues }) => api.put(`/companies/${id}`, toFormData(data));
 
 const remove = ({ id }: { id: number }) => api.delete(`/companies/${id}`);
+
+/** One company by id, for opening its edit dialog from a link. Off while `id` is null. */
+export function useCompanyFindById(id: number | null, { enabled = true } = {}) {
+    return useApiQuery({
+        queryKey: companyKeys.detail(id),
+        queryFn: () => findById(id!),
+        enabled: enabled && id !== null,
+        retry: retryUnlessNotFound,
+        notFoundMessage: 'Empresa não encontrada.',
+        errorMessage: 'Não foi possível carregar a empresa.',
+    });
+}
 
 /** A page of companies; the previous page stays on screen while the next one loads. */
 export function useCompanyFindAll(request: PageRequest = {}, { enabled = true } = {}) {

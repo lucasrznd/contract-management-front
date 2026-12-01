@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { api, REFETCH_INTERVAL } from '@/shared/api/api';
-import { useApiFetch, useApiMutation, useApiQuery } from '@/shared/api/api.service';
+import { retryUnlessNotFound, useApiFetch, useApiMutation, useApiQuery } from '@/shared/api/api.service';
 import { isPage, maskedNumberAsDigits, toPageParams } from '@/shared/api/pagination';
 import { toFormData } from '@/shared/api/formData';
 import type { Page, PageRequest } from '@/shared/types/api.types';
@@ -8,7 +8,13 @@ import type { Seller, SellerFormValues } from '../types/seller.types';
 
 const sellerKeys = {
     list: (request: PageRequest) => ['sellers', 'list', request] as const,
+    detail: (id: number | null) => ['sellers', 'detail', id] as const,
     search: (text: string) => ['sellers', 'search', text] as const,
+};
+
+const findById = async (id: number) => {
+    const response = await api.get<Seller>(`/sellers/${id}`);
+    return response.data;
 };
 
 const findAll = async (request: PageRequest) => {
@@ -26,6 +32,18 @@ const create = async ({ data }: { data: SellerFormValues }) => {
 const update = ({ id, data }: { id: number; data: SellerFormValues }) => api.put(`/sellers/${id}`, toFormData(data));
 
 const remove = ({ id }: { id: number }) => api.delete(`/sellers/${id}`);
+
+/** One seller by id, for opening its edit dialog from a link. Off while `id` is null. */
+export function useSellerFindById(id: number | null, { enabled = true } = {}) {
+    return useApiQuery({
+        queryKey: sellerKeys.detail(id),
+        queryFn: () => findById(id!),
+        enabled: enabled && id !== null,
+        retry: retryUnlessNotFound,
+        notFoundMessage: 'Vendedor não encontrado.',
+        errorMessage: 'Não foi possível carregar o vendedor.',
+    });
+}
 
 /** A page of sellers; the previous page stays on screen while the next one loads. */
 export function useSellerFindAll(request: PageRequest = {}, { enabled = true } = {}) {

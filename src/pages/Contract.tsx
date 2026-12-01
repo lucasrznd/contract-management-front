@@ -8,8 +8,10 @@ import DigitalContractDialog from '@/features/contract/components/DigitalContrac
 import ContractPdfDialog from '@/features/contract/components/ContractPdfDialog';
 import DeleteDialog from '@/shared/components/dialog/DeleteDialog';
 import { useToast } from '@/shared/components/ui/toast/ToastProvider';
-import { useContractDelete } from '@/features/contract/service/contract.service';
+import { useContractDelete, useContractFindById } from '@/features/contract/service/contract.service';
 import { useDialogState } from '@/shared/hooks/useDialogState';
+import { useRouteDialog } from '@/shared/hooks/useRouteDialog';
+import LoadingModal from '@/shared/components/ui/LoadingModal';
 import { formatCode } from '@/shared/helpers/stringUtils.helper';
 import type { Contract, ContractFilter } from '@/features/contract/types/contract.types';
 
@@ -17,7 +19,7 @@ export default function ContractPage() {
     const toast = useToast();
     const deleteContract = useContractDelete();
     const [filter, setFilter] = useState<ContractFilter | null>(null);
-    const form = useDialogState<Contract>();
+    const form = useRouteDialog<Contract>({ basePath: '/contratos', useFindById: useContractFindById });
     const deletion = useDialogState<Contract>();
     const filterDialog = useDialogState<never>();
     const generate = useDialogState<Contract>();
@@ -61,6 +63,7 @@ export default function ContractPage() {
 
             {/* Remounted on every open so the form starts from the chosen contract's data. */}
             <ContractFormDialog key={form.key} visible={form.visible} contract={form.item} onHide={form.close} />
+            <LoadingModal visible={form.loading} onHide={form.close} />
 
             <ContractFilterDialog
                 key={`filter-${filterDialog.key}`}

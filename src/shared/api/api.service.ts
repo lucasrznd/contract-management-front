@@ -29,14 +29,24 @@ export function apiErrorMessage(error: unknown, fallback = DEFAULT_ERROR_MESSAGE
     return errorMessageFormatter(error.response.data?.message) ?? fallback;
 }
 
+const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
+
+/** Retries failed requests like React Query's default (3 times), except a 404: a missing record won't appear. */
+export function retryUnlessNotFound(failureCount: number, error: unknown) {
+    return !isNotFound(error) && failureCount < 3;
+}
+
 interface ApiErrorOptions {
     /** Shown in the toast when the request fails, e.g. "Não foi possível carregar as empresas." */
     errorMessage?: string;
+    /** Shown instead when the API answers 404, e.g. "Empresa não encontrada." */
+    notFoundMessage?: string;
 }
 
 /** useQuery that shows a toast whenever the request fails. */
 export function useApiQuery<TData, TKey extends QueryKey = QueryKey>({
     errorMessage,
+    notFoundMessage,
     ...options
 }: UseQueryOptions<TData, DefaultError, TData, TKey> & ApiErrorOptions) {
     const toast = useToast();
@@ -44,7 +54,9 @@ export function useApiQuery<TData, TKey extends QueryKey = QueryKey>({
 
     // errorUpdatedAt changes on every failed attempt, including background refetches.
     useEffect(() => {
-        if (query.error) toast.error(apiErrorMessage(query.error, errorMessage));
+        if (!query.error) return;
+        const notFound = notFoundMessage && isNotFound(query.error);
+        toast.error(notFound ? notFoundMessage : apiErrorMessage(query.error, errorMessage));
     }, [query.errorUpdatedAt]);
 
     return query;
